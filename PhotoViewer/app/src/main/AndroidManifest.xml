@@ -29,6 +29,12 @@
             </intent-filter>
         </activity>
 
+        <!-- 🔹 기능 2: Fullscreen 이미지 보기 Activity -->
+        <activity
+            android:name=".FullscreenImageActivity"
+            android:exported="false"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar" />
+
     </application>
 
 </manifest>

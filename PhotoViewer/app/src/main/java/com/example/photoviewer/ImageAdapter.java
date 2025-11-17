@@ -3,6 +3,7 @@ package com.example.photoviewer;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -18,16 +19,23 @@ import androidx.recyclerview.widget.RecyclerView;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 public class ImageAdapter extends RecyclerView.Adapter<ImageAdapter.ViewHolder> {
 
     private final Context context;
-    private final String siteUrl = "http://10.0.2.2:8000";
-    private final String token = "376f1c71f59b6557f69fae40bed960aedd6402f8";
+    // Use PythonAnywhere deployment domain
+    private final String siteUrl = "https://0501kdh7.pythonanywhere.com";
+    // NOTE: replace this token with a valid token for the PythonAnywhere server
+    private final String token = "REPLACE_WITH_SERVER_TOKEN";
     private List<PostItem> postList;
     private List<PostItem> filteredList;  // 검색용
 
@@ -79,14 +87,13 @@ public class ImageAdapter extends RecyclerView.Adapter<ImageAdapter.ViewHolder> 
             }
         }).start();
 
-        // 이미지 클릭 시 전체보기
+        // 이미지 클릭 시 전체보기 (기능 2)
         holder.imageView.setOnClickListener(v -> {
-            AlertDialog.Builder builder = new AlertDialog.Builder(context);
-            ImageView bigImage = new ImageView(context);
-            bigImage.setImageDrawable(holder.imageView.getDrawable());
-            builder.setView(bigImage);
-            builder.setPositiveButton("닫기", null);
-            builder.show();
+            Intent intent = new Intent(context, FullscreenImageActivity.class);
+            intent.putExtra("imageUrl", post.imageUrl);
+            intent.putExtra("title", post.title);
+            intent.putExtra("date", post.date);
+            context.startActivity(intent);
         });
 
         // 삭제 버튼
@@ -157,5 +164,60 @@ public class ImageAdapter extends RecyclerView.Adapter<ImageAdapter.ViewHolder> 
     public void sortByDate() {
         Collections.sort(filteredList, (a, b) -> b.date.compareTo(a.date)); // 최신순
         notifyDataSetChanged();
+    }
+
+    // 🔹 기능 1: 객체 종류 필터 (예: person, car)
+    public void filterByObject(String object) {
+        filteredList.clear();
+        if (object == null) {
+            filteredList.addAll(postList);
+        } else {
+            for (PostItem p : postList) {
+                if (p.title.toLowerCase().contains(object.toLowerCase())) {
+                    filteredList.add(p);
+                }
+            }
+        }
+        notifyDataSetChanged();
+    }
+
+    // 🔹 기능 1: 날짜 필터 (전체, 오늘, 최근 7일)
+    public void filterByDate(String dateFilter) {
+        filteredList.clear();
+        long now = System.currentTimeMillis();
+        long oneDayMs = 24 * 60 * 60 * 1000;
+
+        if ("전체".equals(dateFilter)) {
+            filteredList.addAll(postList);
+        } else if ("오늘".equals(dateFilter)) {
+            String today = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+            for (PostItem p : postList) {
+                if (p.date.contains(today)) {
+                    filteredList.add(p);
+                }
+            }
+        } else if ("최근 7일".equals(dateFilter)) {
+            for (PostItem p : postList) {
+                try {
+                    SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault());
+                    Date postDate = sdf.parse(p.date.substring(0, 19));
+                    if (postDate != null && (now - postDate.getTime()) < 7 * oneDayMs) {
+                        filteredList.add(p);
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+        notifyDataSetChanged();
+    }
+
+    // 🔹 기능 1: 객체 목록 추출 (Spinner에 표시하기 위함)
+    public Set<String> getObjectTypes() {
+        Set<String> objects = new HashSet<>();
+        for (PostItem p : postList) {
+            objects.add(p.title);
+        }
+        return objects;
     }
 }

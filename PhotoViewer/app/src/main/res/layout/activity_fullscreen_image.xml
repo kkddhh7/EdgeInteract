@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/black">
+
+    <!-- 🔹 기능 2: 전체 화면 이미지 표시 -->
+    <ImageView
+        android:id="@+id/fullscreenImageView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:contentDescription="Fullscreen detected image" />
+
+    <!-- 🔹 기능 2: 하단 정보 표시 (반투명 배경) -->
+    <LinearLayout
+        android:id="@+id/infoPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:orientation="vertical"
+        android:background="@color/info_background"
+        android:padding="16dp">
+
+        <!-- 감지 객체명 -->
+        <TextView
+            android:id="@+id/fullscreenTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="감지 객체: "
+            android:textColor="@android:color/white"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <!-- 감지 시간 -->
+        <TextView
+            android:id="@+id/fullscreenDate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="감지 시간: "
+            android:textColor="@android:color/white"
+            android:textSize="14sp"
+            android:layout_marginTop="8dp" />
+
+    </LinearLayout>
+
+</RelativeLayout>

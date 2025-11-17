@@ -42,10 +42,26 @@
         android:layout_height="wrap_content"
         android:entries="@array/sort_options" />
 
+    <!-- 🔹 기능 1: 객체 종류 필터 Spinner -->
+    <Spinner
+        android:id="@+id/spinnerFilter"
+        android:layout_below="@id/spinnerSort"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:entries="@array/filter_object_options" />
+
+    <!-- 🔹 기능 1: 날짜 필터 Spinner -->
+    <Spinner
+        android:id="@+id/spinnerDateFilter"
+        android:layout_below="@id/spinnerFilter"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:entries="@array/filter_date_options" />
+
     <!-- 상태 텍스트 -->
     <TextView
         android:id="@+id/textView"
-        android:layout_below="@id/spinnerSort"
+        android:layout_below="@id/spinnerDateFilter"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="..."

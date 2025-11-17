@@ -41,7 +41,9 @@ import java.util.List;
 public class MainActivity extends AppCompatActivity {
 
     TextView textView;
-    String site_url = "http://10.0.2.2:8000";
+    // Use PythonAnywhere deployment for production/testing
+    // Replace token values below with a valid token from your PythonAnywhere server if needed
+    String site_url = "https://0501kdh7.pythonanywhere.com";
     CloadImage taskDownload;
     private static final int PICK_IMAGE_REQUEST = 1;
     private Uri imageUri;
@@ -62,6 +64,8 @@ public class MainActivity extends AppCompatActivity {
 
         SearchView searchView = findViewById(R.id.searchView);
         Spinner spinnerSort = findViewById(R.id.spinnerSort);
+        Spinner spinnerFilter = findViewById(R.id.spinnerFilter);
+        Spinner spinnerDateFilter = findViewById(R.id.spinnerDateFilter);
 
         searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
             @Override
@@ -79,6 +83,36 @@ public class MainActivity extends AppCompatActivity {
                 if (adapter != null) {
                     if (position == 0) adapter.sortByDate();
                     else adapter.sortByTitle();
+                }
+            }
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
+
+        // 🔹 기능 1: 객체 종류 필터 (예: person, car, dog)
+        spinnerFilter.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                if (adapter != null) {
+                    String selected = parent.getItemAtPosition(position).toString();
+                    if ("전체".equals(selected)) {
+                        adapter.filterByObject(null);
+                    } else {
+                        adapter.filterByObject(selected);
+                    }
+                }
+            }
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
+
+        // 🔹 기능 1: 날짜 필터
+        spinnerDateFilter.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                if (adapter != null) {
+                    String selected = parent.getItemAtPosition(position).toString();
+                    adapter.filterByDate(selected);
                 }
             }
             @Override
@@ -128,7 +162,8 @@ public class MainActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 String serverUrl = site_url + "/api_root/Post/";
-                String token = "376f1c71f59b6557f69fae40bed960aedd6402f8";
+                // NOTE: set this token to a valid Token from the PythonAnywhere server (or use login flow)
+                String token = "REPLACE_WITH_SERVER_TOKEN";
 
                 String boundary = "*****" + System.currentTimeMillis() + "*****";
                 HttpURLConnection conn = (HttpURLConnection) new URL(serverUrl).openConnection();
@@ -187,7 +222,8 @@ public class MainActivity extends AppCompatActivity {
                 URL urlAPI = new URL(apiUrl);
                 HttpURLConnection conn = (HttpURLConnection) urlAPI.openConnection();
                 conn.setRequestMethod("GET");
-                conn.setRequestProperty("Authorization", "Token 376f1c71f59b6557f69fae40bed960aedd6402f8");
+                // Authorization header for PythonAnywhere (replace token if necessary)
+                conn.setRequestProperty("Authorization", "Token " + token);
 
                 BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
                 StringBuilder result = new StringBuilder();
