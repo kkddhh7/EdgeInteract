@@ -14,7 +14,7 @@ android {
     if (localPropsFile.exists()) {
         localProps.load(new FileInputStream(localPropsFile))
     }
-    def serverUrl = localProps.getProperty("SERVER_URL", "http://10.0.2.2:8000")
+    def serverUrl = "https://0501kdh7.pythonanywhere.com"
     def serverToken = localProps.getProperty("SERVER_TOKEN", "REPLACE_WITH_SERVER_TOKEN")
     def edgeId = localProps.getProperty("EDGE_ID", "edge-1")
 
