@@ -89,6 +89,14 @@ COMMAND_POLL_INTERVAL = int(os.getenv("COMMAND_POLL_INTERVAL", "5"))
 SCREENSHOT_DIR = os.getenv("SCREENSHOT_DIR", DEFAULT_SCREENSHOT_DIR)  # 저장 디렉토리
 EDGE_CONFIG_PATH = os.getenv("EDGE_CONFIG_PATH", DEFAULT_EDGE_CONFIG_PATH)
 AUTO_VISITOR_TTS_TEXT = os.getenv("AUTO_VISITOR_TTS_TEXT", "잠시만 기다려 주세요.")
+try:
+    AUTO_VISITOR_TTS_COOLDOWN_SECONDS = float(os.getenv("AUTO_VISITOR_TTS_COOLDOWN_SECONDS", "30"))
+except Exception:
+    AUTO_VISITOR_TTS_COOLDOWN_SECONDS = 30.0
+try:
+    PERSON_PRESENCE_GRACE_SECONDS = float(os.getenv("PERSON_PRESENCE_GRACE_SECONDS", "1.5"))
+except Exception:
+    PERSON_PRESENCE_GRACE_SECONDS = 1.5
 _warned_no_token = False
 
 
@@ -579,10 +587,11 @@ def main():
     dataset = LoadStreams("0", img_size=imgsz, stride=stride, auto=pt, vid_stride=1)
 
     person_snapshots = {}  # 사람별 최신 크롭 이미지/메타 저장
+    last_seen_people = {}  # person_key -> last_seen (epoch seconds)
+    last_auto_visitor_tts_at = 0.0
     
     # 사람 수 변화 감지: 사람이 추가되거나 제거될 때만 반응
     previous_people = set()  # 이전 프레임에서 감지된 사람들
-    current_people = set()   # 현재 프레임에서 감지된 사람들
 
     print("✅ 준비 완료! 감지 시작...\n")
 
@@ -597,7 +606,8 @@ def main():
         pred = non_max_suppression(pred, 0.5, 0.45, classes=None, agnostic=False, max_det=1000)
 
         # 현재 프레임 초기화
-        current_people = set()
+        seen_people = set()
+        frame_ts = time.time()
 
         # 결과 처리
         for i, det in enumerate(pred):
@@ -630,14 +640,13 @@ def main():
                         match_info = face_db.match(crop_img)
                         if match_info.get("matched"):
                             matched_label = match_info.get("label", "unknown")
-                            person_name = match_info.get("name")
-                            person_key = person_name
-                            current_people.add(person_key)
+                            person_name = match_info.get("name") or None
+                            person_key = person_name or "unknown"
                         else:
                             recog_state.set_unknown(match_info.get("encoding"))
-                            current_people.add(person_key)
-                    else:
-                        current_people.add(person_key)
+
+                    seen_people.add(person_key)
+                    last_seen_people[person_key] = frame_ts
 
                     # 사람별 최신 스냅샷 저장 (owner도 저장하지만 업로드 시 필터)
                     if crop_img.size > 0:
@@ -649,60 +658,72 @@ def main():
                             "bbox": (x1, y1, x2, y2),
                         }
 
-            # 사람 수 변화 감지
-            if current_people != previous_people:
-                # 스크린샷: 사람 수 변화 시 저장
-                timestamp = time.strftime("%Y%m%d_%H%M%S")
-                screenshot_path = os.path.join(SCREENSHOT_DIR, f"screenshot_{timestamp}.jpg")
-                frame_for_shot = im0s[0] if isinstance(im0s, list) else im0s
-                cv2.imwrite(screenshot_path, frame_for_shot)
-                print(f"📸 스크린샷 저장: {screenshot_path}")
+        now = time.time()
+        if PERSON_PRESENCE_GRACE_SECONDS and PERSON_PRESENCE_GRACE_SECONDS > 0:
+            current_people = {
+                person for person, last_seen in last_seen_people.items() if (now - float(last_seen)) <= PERSON_PRESENCE_GRACE_SECONDS
+            }
+        else:
+            current_people = seen_people
 
-                # 새로 추가된 사람
-                new_people = current_people - previous_people
-                if new_people:
-                    for person in new_people:
-                        print(f"✅ 새로운 사람 감지: {person}")
-                        snap = person_snapshots.get(person)
-                        matched_label = snap.get("label") if snap else None
-                        if matched_label == "owner" and config.get_bool("welcome_enabled", default=True):
-                            speaker.speak(f"{person}님, 반갑습니다")
-                        if person == "unknown" and config.get_bool("auto_visitor_tts_enabled", default=False):
+        # 사람 수 변화 감지
+        if current_people != previous_people:
+            # 스크린샷: 사람 수 변화 시 저장
+            timestamp = time.strftime("%Y%m%d_%H%M%S")
+            screenshot_path = os.path.join(SCREENSHOT_DIR, f"screenshot_{timestamp}.jpg")
+            frame_for_shot = im0s[0] if isinstance(im0s, list) else im0s
+            cv2.imwrite(screenshot_path, frame_for_shot)
+            print(f"📸 스크린샷 저장: {screenshot_path}")
+
+            # 새로 추가된 사람
+            new_people = current_people - previous_people
+            if new_people:
+                for person in new_people:
+                    print(f"✅ 새로운 사람 감지: {person}")
+                    snap = person_snapshots.get(person)
+                    matched_label = snap.get("label") if snap else None
+                    if matched_label == "owner" and config.get_bool("welcome_enabled", default=True):
+                        speaker.speak(f"{person}님, 반갑습니다")
+                    if person == "unknown" and config.get_bool("auto_visitor_tts_enabled", default=False):
+                        if (now - float(last_auto_visitor_tts_at)) >= float(AUTO_VISITOR_TTS_COOLDOWN_SECONDS):
                             speaker.speak(config.get_text("auto_visitor_tts_text", AUTO_VISITOR_TTS_TEXT))
-                        
-                        # 사람 추가 시에만 업로드 (owner는 제외)
-                        if snap and snap.get("label") != "owner":
-                            temp_path = f"/tmp/yolo_{int(time.time())}_{snap.get('label', 'unknown')}.jpg"
-                            try:
-                                cv2.imwrite(temp_path, snap["img"])  # 전체 프레임 저장
-                                upload_detection(
-                                    temp_path,
-                                    snap.get("label", "unknown"),
-                                    snap.get("confidence", 0.0),
-                                    person_name=snap.get("name"),
-                                    bbox=snap.get("bbox"),
-                                )
-                            finally:
-                                if os.path.exists(temp_path):
-                                    os.remove(temp_path)
-                
-                # 나간 사람
-                left_people = previous_people - current_people
-                if left_people:
-                    for person in left_people:
-                        print(f"👋 사람 떠남: {person}")
-                        # 메모리 관리: 떠난 사람 스냅샷 제거
-                        person_snapshots.pop(person, None)
-                
-                # 현재 상태 업데이트
-                previous_people = current_people.copy()
-                print(f"📊 현재 감지된 사람: {current_people if current_people else '없음'}")
+                            last_auto_visitor_tts_at = now
 
-            # 화면 표시
-            cv2.imshow("YOLOv5 Detection", im0)
-            if cv2.waitKey(1) & 0xFF == ord("q"):
-                cv2.destroyAllWindows()
-                return
+                    # 사람 추가 시에만 업로드 (owner는 제외)
+                    if snap and snap.get("label") != "owner":
+                        temp_path = f"/tmp/yolo_{int(time.time())}_{snap.get('label', 'unknown')}.jpg"
+                        try:
+                            cv2.imwrite(temp_path, snap["img"])  # 전체 프레임 저장
+                            upload_detection(
+                                temp_path,
+                                snap.get("label", "unknown"),
+                                snap.get("confidence", 0.0),
+                                person_name=snap.get("name"),
+                                bbox=snap.get("bbox"),
+                            )
+                        finally:
+                            if os.path.exists(temp_path):
+                                os.remove(temp_path)
+
+            # 나간 사람
+            left_people = previous_people - current_people
+            if left_people:
+                for person in left_people:
+                    print(f"👋 사람 떠남: {person}")
+                    # 메모리 관리: 떠난 사람 스냅샷 제거
+                    person_snapshots.pop(person, None)
+                    last_seen_people.pop(person, None)
+
+            # 현재 상태 업데이트
+            previous_people = current_people.copy()
+            print(f"📊 현재 감지된 사람: {current_people if current_people else '없음'}")
+
+        # 화면 표시
+        frame_for_ui = im0s[0] if isinstance(im0s, list) else im0s
+        cv2.imshow("YOLOv5 Detection", frame_for_ui)
+        if cv2.waitKey(1) & 0xFF == ord("q"):
+            cv2.destroyAllWindows()
+            return
 
 
 if __name__ == "__main__":

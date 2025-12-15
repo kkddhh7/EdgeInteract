@@ -243,6 +243,7 @@
             android:padding="14dp">
 
             <LinearLayout
+                android:id="@+id/rowFilterHeader"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
@@ -256,10 +257,19 @@
                     android:textSize="14sp"
                     android:fontFamily="sans-serif-medium" />
 
-                <View
+                <TextView
+                    android:id="@+id/tvFilterSummary"
                     android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="10dp"
+                    android:text="전체 · 전체"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
+                    android:fontFamily="sans-serif"
+                    android:gravity="end"
+                    android:ellipsize="end"
+                    android:maxLines="1" />
 
                 <ImageButton
                     android:id="@+id/btnToggleSearch"
@@ -270,87 +280,109 @@
                     android:src="@android:drawable/ic_menu_search"
                     android:tint="@color/text_primary"
                     android:contentDescription="검색 열기/닫기" />
+
+                <View
+                    android:layout_width="8dp"
+                    android:layout_height="1dp" />
+
+                <ImageButton
+                    android:id="@+id/btnToggleFilters"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_panel"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_expand_more_24"
+                    android:tint="@color/text_primary"
+                    android:contentDescription="필터 펼치기/접기" />
             </LinearLayout>
 
-            <SearchView
-                android:id="@+id/searchView"
+            <LinearLayout
+                android:id="@+id/filterContent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:visibility="gone"
-                android:queryHint="제목으로 검색"
-                android:layout_marginTop="8dp" />
+                android:orientation="vertical"
+                android:visibility="gone">
 
-            <com.google.android.material.button.MaterialButtonToggleGroup
-                android:id="@+id/groupTimeFilter"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                app:singleSelection="true">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnTimeAll"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
+                <SearchView
+                    android:id="@+id/searchView"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="전체" />
+                    android:visibility="gone"
+                    android:queryHint="제목으로 검색"
+                    android:layout_marginTop="8dp" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnTime1h"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/groupTimeFilter"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="1시간" />
+                    android:layout_marginTop="10dp"
+                    app:singleSelection="true">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnTimeToday"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnTimeAll"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="전체" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnTime1h"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="1시간" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnTimeToday"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="오늘" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnTime7d"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="7일" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/groupLabelFilter"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="오늘" />
+                    android:layout_marginTop="10dp"
+                    app:singleSelection="true">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnTime7d"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="7일" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnFilterAll"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="전체" />
 
-            <com.google.android.material.button.MaterialButtonToggleGroup
-                android:id="@+id/groupLabelFilter"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                app:singleSelection="true">
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnFilterVisitor"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="visitor" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnFilterAll"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="전체" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnFilterUnknown"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="unknown" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnFilterVisitor"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="visitor" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnFilterUnknown"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="unknown" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnFilterIntruder"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="intruder" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnFilterIntruder"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="intruder" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+            </LinearLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 

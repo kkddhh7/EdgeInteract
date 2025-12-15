@@ -81,12 +81,18 @@ public class MainActivity extends AppCompatActivity {
     private SwitchMaterial switchWelcome;
     private SwitchMaterial switchAutoVisitorTts;
     private ImageButton btnToggleSearch;
+    private ImageButton btnToggleFilters;
     private MaterialButtonToggleGroup groupTimeFilter;
     private MaterialButtonToggleGroup groupLabelFilter;
+    private View rowFilterHeader;
+    private View filterContent;
+    private TextView tvFilterSummary;
+    private SearchView searchView;
     private ImageAdapter.TimeFilter selectedTimeFilter = ImageAdapter.TimeFilter.ALL;
     private String selectedLabel = "all";
     private String currentQuery = "";
     private boolean isAwayMode = false;
+    private boolean filtersExpanded = false;
 
     RecyclerView recyclerView;
     ImageAdapter adapter;
@@ -118,17 +124,31 @@ public class MainActivity extends AppCompatActivity {
 
         SharedPreferences uiPrefs = getSharedPreferences("ui", MODE_PRIVATE);
         isAwayMode = uiPrefs.getBoolean("away_mode", false);
+        filtersExpanded = uiPrefs.getBoolean("filters_expanded", false);
 
         groupMode = findViewById(R.id.groupMode);
         switchWelcome = findViewById(R.id.switchWelcome);
         switchAutoVisitorTts = findViewById(R.id.switchAutoVisitorTts);
         btnToggleSearch = findViewById(R.id.btnToggleSearch);
+        btnToggleFilters = findViewById(R.id.btnToggleFilters);
         groupTimeFilter = findViewById(R.id.groupTimeFilter);
         groupLabelFilter = findViewById(R.id.groupLabelFilter);
-        SearchView searchView = findViewById(R.id.searchView);
+        rowFilterHeader = findViewById(R.id.rowFilterHeader);
+        filterContent = findViewById(R.id.filterContent);
+        tvFilterSummary = findViewById(R.id.tvFilterSummary);
+        searchView = findViewById(R.id.searchView);
         Button btnQuickTts = findViewById(R.id.btnQuickTts);
         Button btnQuickSiren = findViewById(R.id.btnQuickSiren);
         Button btnQuickRegisterFriend = findViewById(R.id.btnQuickRegisterFriend);
+
+        setFiltersExpanded(filtersExpanded);
+
+        View.OnClickListener toggleFiltersClickListener = v -> {
+            setFiltersExpanded(!filtersExpanded);
+            uiPrefs.edit().putBoolean("filters_expanded", filtersExpanded).apply();
+        };
+        if (rowFilterHeader != null) rowFilterHeader.setOnClickListener(toggleFiltersClickListener);
+        if (btnToggleFilters != null) btnToggleFilters.setOnClickListener(toggleFiltersClickListener);
 
         groupMode.check(isAwayMode ? R.id.btnModeAway : R.id.btnModeHome);
         groupMode.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
@@ -153,6 +173,10 @@ public class MainActivity extends AppCompatActivity {
         });
 
         btnToggleSearch.setOnClickListener(v -> {
+            if (!filtersExpanded) {
+                setFiltersExpanded(true);
+                uiPrefs.edit().putBoolean("filters_expanded", true).apply();
+            }
             if (searchView.getVisibility() == View.VISIBLE) {
                 searchView.setQuery("", false);
                 searchView.setVisibility(View.GONE);
@@ -162,6 +186,7 @@ public class MainActivity extends AppCompatActivity {
                 searchView.setVisibility(View.VISIBLE);
                 searchView.requestFocus();
             }
+            updateFilterSummary();
         });
 
         searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
@@ -171,6 +196,7 @@ public class MainActivity extends AppCompatActivity {
             public boolean onQueryTextChange(String newText) {
                 currentQuery = newText != null ? newText : "";
                 if (adapter != null) adapter.applyFilters(currentQuery, selectedTimeFilter, selectedLabel);
+                updateFilterSummary();
                 return true;
             }
         });
@@ -182,6 +208,7 @@ public class MainActivity extends AppCompatActivity {
             else if (checkedId == R.id.btnTime7d) selectedTimeFilter = ImageAdapter.TimeFilter.LAST_7D;
             else selectedTimeFilter = ImageAdapter.TimeFilter.ALL;
             if (adapter != null) adapter.applyFilters(currentQuery, selectedTimeFilter, selectedLabel);
+            updateFilterSummary();
             updateStatusText(postList);
         });
         groupTimeFilter.check(R.id.btnTimeAll);
@@ -193,6 +220,7 @@ public class MainActivity extends AppCompatActivity {
             else if (checkedId == R.id.btnFilterIntruder) selectedLabel = "intruder";
             else selectedLabel = "all";
             if (adapter != null) adapter.applyFilters(currentQuery, selectedTimeFilter, selectedLabel);
+            updateFilterSummary();
             updateStatusText(postList);
         });
         groupLabelFilter.check(R.id.btnFilterAll);
@@ -202,6 +230,45 @@ public class MainActivity extends AppCompatActivity {
         btnQuickRegisterFriend.setOnClickListener(v -> showQuickRegisterFriendDialog());
 
         refreshPosts(false);
+    }
+
+    private void setFiltersExpanded(boolean expanded) {
+        filtersExpanded = expanded;
+        if (filterContent != null) {
+            filterContent.setVisibility(expanded ? View.VISIBLE : View.GONE);
+        }
+        if (btnToggleFilters != null) {
+            btnToggleFilters.setImageResource(expanded ? R.drawable.ic_expand_less_24 : R.drawable.ic_expand_more_24);
+            btnToggleFilters.setContentDescription(expanded ? "필터 접기" : "필터 펼치기");
+        }
+        if (!expanded && searchView != null) {
+            searchView.clearFocus();
+            searchView.setVisibility(View.GONE);
+        }
+        updateFilterSummary();
+    }
+
+    private void updateFilterSummary() {
+        if (tvFilterSummary == null) return;
+
+        String labelSummary;
+        if ("visitor".equals(selectedLabel)) labelSummary = "visitor";
+        else if ("unknown".equals(selectedLabel)) labelSummary = "unknown";
+        else if ("intruder".equals(selectedLabel)) labelSummary = "intruder";
+        else labelSummary = "전체";
+
+        String timeSummary;
+        if (selectedTimeFilter == ImageAdapter.TimeFilter.LAST_1H) timeSummary = "1시간";
+        else if (selectedTimeFilter == ImageAdapter.TimeFilter.TODAY) timeSummary = "오늘";
+        else if (selectedTimeFilter == ImageAdapter.TimeFilter.LAST_7D) timeSummary = "7일";
+        else timeSummary = "전체";
+
+        String query = currentQuery != null ? currentQuery.trim() : "";
+        String summary = labelSummary + " · " + timeSummary;
+        if (!query.isEmpty()) {
+            summary = summary + " · \"" + query + "\"";
+        }
+        tvFilterSummary.setText(summary);
     }
 
     // 동기화 버튼
