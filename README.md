@@ -118,6 +118,12 @@ venv/bin/python manage.py migrate
 - (Android 에뮬레이터) 서버가 안 붙으면 `SERVER_URL=http://10.0.2.2:8000`인지 확인하세요.
 - (401) Token 인증 오류면 `SERVER_TOKEN`이 올바른지, 서버가 실행 중인지 확인하세요.
 - (TTS 무음) 환경에 따라 `pyttsx3`가 무음일 수 있어, 가능한 경우 `say`/`espeak` fallback을 사용합니다.
+- `ModuleNotFoundError: No module named 'cv2'`: 보통 `server/venv`를 활성화한 상태에서 `edge_upload.py`를 실행한 경우입니다. `edge/venv`를 사용하세요.
+  ```bash
+  cd edge
+  source venv/bin/activate
+  python edge_upload.py
+  ```
 
 ## 라이선스/출처
 - `edge/`는 Ultralytics YOLOv5를 기반으로 하며, 상세 라이선스는 `edge/LICENSE`를 따릅니다.
