@@ -32,10 +32,53 @@ from models.common import DetectMultiBackend
 from utils.dataloaders import LoadStreams
 from utils.general import non_max_suppression, scale_boxes
 
+
+def _load_env_file(path: Path):
+    """
+    Minimal .env loader (no external dependency).
+    - Ignores blank lines and comments
+    - Supports: KEY=VALUE, export KEY=VALUE
+    - Does not override already-set environment variables
+    """
+    try:
+        if not path.exists():
+            return
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("export "):
+                line = line[len("export ") :].strip()
+            if "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            value = value.strip().strip('"').strip("'")
+            if key and key not in os.environ:
+                os.environ[key] = value
+    except Exception:
+        # best-effort; env loading should never crash edge runtime
+        return
+
+
+def _env_first(*keys: str, default: str = "") -> str:
+    for key in keys:
+        value = os.getenv(key)
+        if value is None:
+            continue
+        value = str(value).strip()
+        if value:
+            return value
+    return default
+
+
+# Optional: load secrets/config from edge/.env (ignored by git)
+_load_env_file(Path(os.getenv("EDGE_ENV_PATH", str(ROOT / ".env"))))
+
 # 서버/동작 설정
-SERVER_URL = os.getenv("SERVER_URL", "http://127.0.0.1:8000")
-SERVER_TOKEN = os.getenv("SERVER_TOKEN", "").strip()
-EDGE_ID = os.getenv("EDGE_ID", "edge-1")
+SERVER_URL = _env_first("SERVER_URL", "EDGE_SERVER", default="http://127.0.0.1:8000")
+SERVER_TOKEN = _env_first("SERVER_TOKEN", "EDGE_TOKEN", "EDGE_SERVER_TOKEN", default="")
+EDGE_ID = _env_first("EDGE_ID", default="edge-1")
 DEFAULT_FACE_DB_PATH = str(ROOT / "face_embeddings.json")
 DEFAULT_EDGE_CONFIG_PATH = str(ROOT / "edge_config.json")
 DEFAULT_SCREENSHOT_DIR = str(ROOT / "screenshots")
@@ -45,6 +88,7 @@ COMMAND_POLL_INTERVAL = int(os.getenv("COMMAND_POLL_INTERVAL", "5"))
 SCREENSHOT_DIR = os.getenv("SCREENSHOT_DIR", DEFAULT_SCREENSHOT_DIR)  # 저장 디렉토리
 EDGE_CONFIG_PATH = os.getenv("EDGE_CONFIG_PATH", DEFAULT_EDGE_CONFIG_PATH)
 AUTO_VISITOR_TTS_TEXT = os.getenv("AUTO_VISITOR_TTS_TEXT", "잠시만 기다려 주세요.")
+_warned_no_token = False
 
 
 def _parse_bool(v, default=False):
@@ -333,9 +377,12 @@ class CommandPoller(threading.Thread):
 
 def upload_detection(image_path, label, confidence, person_name=None, bbox=None):
     """감지 결과를 서버에 업로드"""
+    global _warned_no_token
     try:
         if not SERVER_TOKEN:
-            print("⚠️  업로드 스킵: SERVER_TOKEN 미설정")
+            if not _warned_no_token:
+                print("⚠️  업로드 스킵: SERVER_TOKEN 미설정 (export SERVER_TOKEN=... 또는 edge/.env에 설정)")
+                _warned_no_token = True
             return False
         api_url = f"{SERVER_URL}/api_root/Post/"
         headers = {"Authorization": f"Token {SERVER_TOKEN}"}

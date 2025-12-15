@@ -71,6 +71,12 @@ venv/bin/python edge_upload.py
 
 메모:
 - `SERVER_TOKEN`이 비어 있으면 업로드/명령 폴링은 비활성화되고 로컬 감지만 수행합니다.
+- 매번 `export`가 번거로우면 `edge/.env` 파일(자동 로드, git 제외)에 아래처럼 저장해도 됩니다:
+  ```bash
+  SERVER_URL=http://127.0.0.1:8000
+  SERVER_TOKEN=<YOUR_DRF_TOKEN>
+  EDGE_ID=edge-1
+  ```
 - TTS는 `pyttsx3` 우선, macOS `say` / Linux `espeak`가 있으면 fallback으로 사용합니다.
 
 ### 3) Android 실행 (`android/`)
