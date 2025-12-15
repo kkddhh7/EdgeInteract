@@ -10,6 +10,7 @@ YOLOv5 웹캠 감지 + 얼굴 매칭 + 서버 업로드 + 명령 폴링
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -154,15 +155,45 @@ class Speaker:
     """간단한 TTS/사이렌 헬퍼. pyttsx3 가 없으면 콘솔만 출력."""
 
     def __init__(self):
+        self.lock = threading.Lock()
         self.engine = None
         self.fallback_cmd = None  # e.g., macOS 'say' or linux 'espeak'
+        self.backend = os.getenv("TTS_BACKEND", "auto").strip().lower() or "auto"  # auto|cli|pyttsx3
+        self.voice = os.getenv("TTS_VOICE", "").strip() or None
+        self.debug = os.getenv("TTS_DEBUG") in ("1", "true", "True")
+        try:
+            self.dedup_seconds = float(os.getenv("TTS_DEDUP_SECONDS", "2"))
+        except Exception:
+            self.dedup_seconds = 2.0
+        self._last_text = None
+        self._last_at = 0.0
+        self.rate = None
+        self.volume = None
+        try:
+            v = os.getenv("TTS_RATE")
+            self.rate = int(v) if v is not None and str(v).strip() else None
+        except Exception:
+            self.rate = None
+        try:
+            v = os.getenv("TTS_VOLUME")
+            self.volume = float(v) if v is not None and str(v).strip() else None
+        except Exception:
+            self.volume = None
         try:
             import pyttsx3
 
             self.engine = pyttsx3.init()
             print("🔊 TTS enabled (pyttsx3)")
             try:
-                self.engine.setProperty("volume", 1.0)
+                if self.volume is not None:
+                    self.engine.setProperty("volume", max(0.0, min(1.0, float(self.volume))))
+                else:
+                    self.engine.setProperty("volume", 1.0)
+            except Exception:
+                pass
+            try:
+                if self.rate is not None:
+                    self.engine.setProperty("rate", int(self.rate))
             except Exception:
                 pass
         except Exception as e:
@@ -175,23 +206,118 @@ class Speaker:
                 print(f"ℹ️  TTS fallback enabled via '{cmd}'")
                 break
 
-    def speak(self, text, force_cli=False):
+    def _contains_hangul(self, text):
+        return bool(re.search(r"[가-힣]", str(text)))
+
+    def _cli_default_voice(self, text):
+        if self.voice:
+            return self.voice, True  # user-configured
+        if self.fallback_cmd == "say" and self._contains_hangul(text):
+            return "Yuna", False  # best-effort on macOS
+        if self.fallback_cmd == "espeak" and self._contains_hangul(text):
+            return "ko", False  # best-effort on Linux
+        return None, False
+
+    def _run_cli_tts(self, text, voice=None):
+        if not self.fallback_cmd:
+            return False
+        cmd = [self.fallback_cmd]
+        if self.fallback_cmd == "say":
+            if voice:
+                cmd += ["-v", voice]
+            if self.rate is not None:
+                cmd += ["-r", str(int(self.rate))]
+            cmd.append(text)
+        elif self.fallback_cmd == "espeak":
+            if voice:
+                cmd += ["-v", voice]
+            if self.rate is not None:
+                cmd += ["-s", str(int(self.rate))]
+            if self.volume is not None:
+                amp = max(0, min(200, int(float(self.volume) * 200)))
+                cmd += ["-a", str(amp)]
+            cmd.append(text)
+        else:
+            cmd.append(text)
+        try:
+            subprocess.run(cmd, check=True, text=True, capture_output=True)
+            return True
+        except subprocess.CalledProcessError as e:
+            if self.debug:
+                stderr = (e.stderr or "").strip()
+                print(f"⚠️  CLI TTS failed ({self.fallback_cmd}): rc={e.returncode} cmd={cmd} stderr={stderr}")
+            return False
+
+    def _speak_cli(self, text):
+        if not self.fallback_cmd:
+            return False
+        voice, is_user_voice = self._cli_default_voice(text)
+        if voice:
+            ok = self._run_cli_tts(text, voice=voice)
+            if ok:
+                return True
+            # If we auto-picked a voice (e.g., Yuna) and it failed, retry without it.
+            if not is_user_voice:
+                return self._run_cli_tts(text, voice=None)
+            return False
+        return self._run_cli_tts(text, voice=None)
+
+    def _speak_engine(self, text):
+        if not self.engine:
+            return False
+        try:
+            self.engine.say(text)
+            self.engine.runAndWait()
+            return True
+        except Exception as e:
+            print(f"⚠️  TTS speak failed: {e} | text={text}")
+            return False
+
+    def speak(self, text, force_cli=False, bypass_dedup=False):
         if not text:
             return
-        if self.engine and not force_cli:
-            try:
-                self.engine.say(text)
-                self.engine.runAndWait()
+        with self.lock:
+            now = time.time()
+            if not bypass_dedup:
+                if (
+                    self.dedup_seconds > 0
+                    and self._last_text == text
+                    and (now - self._last_at) < float(self.dedup_seconds)
+                ):
+                    if self.debug:
+                        print(f"ℹ️  TTS dedup skipped: {text}")
+                    return
+            self._last_text = text
+            self._last_at = now
+
+            if force_cli:
+                if self._speak_cli(text):
+                    return
+                if self._speak_engine(text):
+                    return
+                print(f"[TTS disabled] {text}")
                 return
-            except Exception as e:
-                print(f"⚠️  TTS speak failed: {e} | text={text}")
-        if self.fallback_cmd:
-            try:
-                subprocess.run([self.fallback_cmd, text], check=True)
-                return
-            except Exception as e:
-                print(f"⚠️  Fallback TTS failed ({self.fallback_cmd}): {e}")
-        print(f"[TTS disabled] {text}")
+
+            if self.backend == "cli":
+                if self._speak_cli(text):
+                    return
+                if self._speak_engine(text):
+                    return
+            elif self.backend == "pyttsx3":
+                if self._speak_engine(text):
+                    return
+                if self._speak_cli(text):
+                    return
+            else:  # auto
+                # Prefer CLI if available (pyttsx3 can be silent depending on host audio setup)
+                if self.fallback_cmd and self._speak_cli(text):
+                    return
+                if self._speak_engine(text):
+                    return
+                if self.fallback_cmd and self._speak_cli(text):
+                    return
+
+            print(f"[TTS disabled] {text}")
 
     def siren(self):
         msg = "경고! 경고! 경고! 침입자가 감지되었습니다. 경고! 경고! 경고! 침입자가 감지되었습니다. 경고! 경고! 경고! 침입자가 감지되었습니다."
@@ -199,11 +325,11 @@ class Speaker:
         # 가능한 경우 CLI TTS(say/espeak)를 우선 사용한다.
         if self.fallback_cmd:
             for _ in range(2):
-                self.speak(msg, force_cli=True)
+                self.speak(msg, force_cli=True, bypass_dedup=True)
                 time.sleep(0.2)
             return
         if self.engine:
-            self.speak(msg)
+            self.speak(msg, bypass_dedup=True)
             return
         for _ in range(3):
             print("🚨🚨🚨 " + msg)
