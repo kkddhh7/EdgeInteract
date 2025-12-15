@@ -88,11 +88,6 @@ FACE_DISTANCE_THRESHOLD = float(os.getenv("FACE_DISTANCE_THRESHOLD", "0.47"))
 COMMAND_POLL_INTERVAL = int(os.getenv("COMMAND_POLL_INTERVAL", "5"))
 SCREENSHOT_DIR = os.getenv("SCREENSHOT_DIR", DEFAULT_SCREENSHOT_DIR)  # 저장 디렉토리
 EDGE_CONFIG_PATH = os.getenv("EDGE_CONFIG_PATH", DEFAULT_EDGE_CONFIG_PATH)
-AUTO_VISITOR_TTS_TEXT = os.getenv("AUTO_VISITOR_TTS_TEXT", "잠시만 기다려 주세요.")
-try:
-    AUTO_VISITOR_TTS_COOLDOWN_SECONDS = float(os.getenv("AUTO_VISITOR_TTS_COOLDOWN_SECONDS", "30"))
-except Exception:
-    AUTO_VISITOR_TTS_COOLDOWN_SECONDS = 30.0
 try:
     PERSON_PRESENCE_GRACE_SECONDS = float(os.getenv("PERSON_PRESENCE_GRACE_SECONDS", "1.5"))
 except Exception:
@@ -119,8 +114,6 @@ class EdgeConfig:
         self.lock = threading.Lock()
         self.data = {
             "welcome_enabled": True,
-            "auto_visitor_tts_enabled": False,
-            "auto_visitor_tts_text": AUTO_VISITOR_TTS_TEXT,
         }
         self._load()
 
@@ -493,15 +486,11 @@ class CommandPoller(threading.Thread):
                                 print("⚠️  register_friend: no cached unknown face to register")
                             else:
                                 self.face_db.add(name=name, label="friend", encoding=enc)
-                                self.speaker.speak(f"{name} 등록 완료")
+                                print(f"✅ register_friend: {name} 등록 완료")
                         elif action == "set_welcome_enabled":
                             enabled = _parse_bool(text, default=True)
                             self.config.set_bool("welcome_enabled", enabled)
                             print(f"⚙️  config: welcome_enabled={enabled}")
-                        elif action == "set_auto_visitor_tts_enabled":
-                            enabled = _parse_bool(text, default=False)
-                            self.config.set_bool("auto_visitor_tts_enabled", enabled)
-                            print(f"⚙️  config: auto_visitor_tts_enabled={enabled}")
                         else:
                             print(f"ℹ️  Unknown command action: {action}")
             except Exception as e:
@@ -588,7 +577,6 @@ def main():
 
     person_snapshots = {}  # 사람별 최신 크롭 이미지/메타 저장
     last_seen_people = {}  # person_key -> last_seen (epoch seconds)
-    last_auto_visitor_tts_at = 0.0
     
     # 사람 수 변화 감지: 사람이 추가되거나 제거될 때만 반응
     previous_people = set()  # 이전 프레임에서 감지된 사람들
@@ -684,10 +672,6 @@ def main():
                     matched_label = snap.get("label") if snap else None
                     if matched_label == "owner" and config.get_bool("welcome_enabled", default=True):
                         speaker.speak(f"{person}님, 반갑습니다")
-                    if person == "unknown" and config.get_bool("auto_visitor_tts_enabled", default=False):
-                        if (now - float(last_auto_visitor_tts_at)) >= float(AUTO_VISITOR_TTS_COOLDOWN_SECONDS):
-                            speaker.speak(config.get_text("auto_visitor_tts_text", AUTO_VISITOR_TTS_TEXT))
-                            last_auto_visitor_tts_at = now
 
                     # 사람 추가 시에만 업로드 (owner는 제외)
                     if snap and snap.get("label") != "owner":

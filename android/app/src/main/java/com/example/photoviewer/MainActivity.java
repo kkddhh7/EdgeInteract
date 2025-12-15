@@ -79,7 +79,6 @@ public class MainActivity extends AppCompatActivity {
     private int lastNotifiedLatestId = 0;
     private MaterialButtonToggleGroup groupMode;
     private SwitchMaterial switchWelcome;
-    private SwitchMaterial switchAutoVisitorTts;
     private ImageButton btnToggleSearch;
     private ImageButton btnToggleFilters;
     private MaterialButtonToggleGroup groupTimeFilter;
@@ -128,7 +127,6 @@ public class MainActivity extends AppCompatActivity {
 
         groupMode = findViewById(R.id.groupMode);
         switchWelcome = findViewById(R.id.switchWelcome);
-        switchAutoVisitorTts = findViewById(R.id.switchAutoVisitorTts);
         btnToggleSearch = findViewById(R.id.btnToggleSearch);
         btnToggleFilters = findViewById(R.id.btnToggleFilters);
         groupTimeFilter = findViewById(R.id.groupTimeFilter);
@@ -159,17 +157,11 @@ public class MainActivity extends AppCompatActivity {
         });
 
         boolean welcomeEnabled = uiPrefs.getBoolean("welcome_enabled", true);
-        boolean autoVisitorTtsEnabled = uiPrefs.getBoolean("auto_visitor_tts_enabled", false);
         switchWelcome.setChecked(welcomeEnabled);
-        switchAutoVisitorTts.setChecked(autoVisitorTtsEnabled);
 
         switchWelcome.setOnCheckedChangeListener((buttonView, isChecked) -> {
             uiPrefs.edit().putBoolean("welcome_enabled", isChecked).apply();
             queueEdgeCommand("set_welcome_enabled", isChecked ? "1" : "0", null, false);
-        });
-        switchAutoVisitorTts.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            uiPrefs.edit().putBoolean("auto_visitor_tts_enabled", isChecked).apply();
-            queueEdgeCommand("set_auto_visitor_tts_enabled", isChecked ? "1" : "0", null, false);
         });
 
         btnToggleSearch.setOnClickListener(v -> {

@@ -210,13 +210,6 @@
                     android:layout_height="wrap_content"
                     android:text="집주인 환영음"
                     android:textColor="@color/text_primary" />
-
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/switchAutoVisitorTts"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="방문자 자동 안내(TTS)"
-                    android:textColor="@color/text_primary" />
             </LinearLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>

@@ -41,7 +41,6 @@ class Command(models.Model):
         ("play_tts", "Play TTS"),
         ("register_friend", "Register friend"),
         ("set_welcome_enabled", "Set welcome enabled"),
-        ("set_auto_visitor_tts_enabled", "Set auto visitor TTS enabled"),
     ]
     STATUS_CHOICES = [
         ("pending", "Pending"),
