@@ -124,6 +124,13 @@ venv/bin/python manage.py migrate
   source venv/bin/activate
   python edge_upload.py
   ```
+  - 프로젝트 폴더를 이동/이름변경한 뒤 가상환경이 꼬이면(activate/pip가 옛 경로를 가리킴) `edge/venv`를 삭제 후 재생성하는 게 가장 확실합니다:
+    ```bash
+    cd edge
+    rm -rf venv
+    python3 -m venv venv
+    venv/bin/python -m pip install -r requirements.txt
+    ```
 
 ## 라이선스/출처
 - `edge/`는 Ultralytics YOLOv5를 기반으로 하며, 상세 라이선스는 `edge/LICENSE`를 따릅니다.
