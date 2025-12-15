@@ -98,6 +98,12 @@ EDGE_ID=edge-1
 - `FACE_DB_PATH` (기본 `edge/face_embeddings.json`)
 - `EDGE_CONFIG_PATH` (기본 `edge/edge_config.json`)
 - `SCREENSHOT_DIR` (기본 `edge/screenshots`)
+- (선택) TTS 설정
+  - `TTS_BACKEND`: `auto`(기본) | `cli` | `pyttsx3`
+  - `TTS_VOICE`: 예) macOS `Yuna`, Linux(espeak) `ko`
+  - `TTS_RATE`: 말하는 속도(정수)
+  - `TTS_VOLUME`: 볼륨(0.0~1.0)
+  - `TTS_DEDUP_SECONDS`: 같은 문구 연속 재생 방지(기본 2초)
 
 ## API 요약 (Token Auth)
 - `GET/POST /api_root/Post/` (이미지 업로드/리스트)
