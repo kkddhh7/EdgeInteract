@@ -8,7 +8,7 @@ from pathlib import Path
 
 import requests  # pip install requests
 
-SERVER_URL = os.getenv("SERVER_URL", "http://127.0.0.1:8000").rstrip("/")
+SERVER_URL = os.getenv("SERVER_URL", "https://0501kdh7.pythonanywhere.com").rstrip("/")
 # Use the DRF token generated via `python manage.py drf_create_token <username>`
 SERVER_TOKEN = os.getenv("SERVER_TOKEN", "").strip()
 EDGE_ID = os.getenv("EDGE_ID", "edge-1")

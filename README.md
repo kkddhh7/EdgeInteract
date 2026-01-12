@@ -28,25 +28,20 @@
 - **지인 등록/관리**: Edge 얼굴 DB 기반 owner/friend 매칭 (owner는 환영 TTS 후 업로드 생략 가능)
 - **Android 알림/이동**: 앱(포그라운드)에서 `latest_id`로 변화만 확인 → 변경 시 알림 생성, 클릭하면 해당 게시물 상세로 이동
 
-## 실행 방법 (로컬)
+## 브랜치 안내
+- `main`: 로컬 서버(`127.0.0.1:8000`) 기반 개발/테스트용
+- `pythonanywhere`: 원격 서버(`https://0501kdh7.pythonanywhere.com`) 사용용
+
+## 실행 방법 (pythonanywhere)
 
 ### 0) 준비물
 - Python 3.x
 - Android Studio (에뮬레이터 또는 실기기)
 - Edge PC: 웹캠(필수), 스피커(권장)
 
-### 1) 서버 실행 (`server/`)
-```bash
-cd server
-python -m venv venv
-venv/bin/pip install -r requirements.txt
-venv/bin/python manage.py migrate
-venv/bin/python manage.py createsuperuser
-venv/bin/python manage.py drf_create_token YOUR_USERNAME   # Token 출력됨
-venv/bin/python manage.py runserver 0.0.0.0:8000
-```
-- Admin: `http://127.0.0.1:8000/admin`
-- API Root: `http://127.0.0.1:8000/api_root/`
+### 1) 서버
+- 이 브랜치는 서버가 이미 `https://0501kdh7.pythonanywhere.com`에 배포되어 있다고 가정합니다.
+- 로컬 서버로 돌리고 싶으면 `main` 브랜치를 사용하세요.
 
 ### 2) Edge 실행 (`edge/`)
 1) 의존성 설치
@@ -63,7 +58,7 @@ venv/bin/python register_owner_face.py
 
 3) 환경 변수 설정 후 실행
 ```bash
-export SERVER_URL="http://127.0.0.1:8000"
+export SERVER_URL="https://0501kdh7.pythonanywhere.com"
 export SERVER_TOKEN="YOUR_DRF_TOKEN"
 export EDGE_ID="edge-1"
 venv/bin/python edge_upload.py
@@ -73,26 +68,24 @@ venv/bin/python edge_upload.py
 - `SERVER_TOKEN`이 비어 있으면 업로드/명령 폴링은 비활성화되고 로컬 감지만 수행합니다.
 - 매번 `export`가 번거로우면 `edge/.env` 파일(자동 로드, git 제외)에 아래처럼 저장해도 됩니다:
   ```bash
-  SERVER_URL=http://127.0.0.1:8000
+  SERVER_URL=https://0501kdh7.pythonanywhere.com
   SERVER_TOKEN=YOUR_DRF_TOKEN
   EDGE_ID=edge-1
   ```
 - TTS는 `pyttsx3` 우선, macOS `say` / Linux `espeak`가 있으면 fallback으로 사용합니다.
 
 ### 3) Android 실행 (`android/`)
-1) `android/local.properties`에 서버 정보 추가 (Git에 커밋되지 않음)
+1) `android/local.properties`에 토큰/edge_id 설정 (Git에 커밋되지 않음)
 ```properties
-SERVER_URL=http://10.0.2.2:8000
 SERVER_TOKEN=YOUR_DRF_TOKEN
 EDGE_ID=edge-1
 ```
-- 에뮬레이터: `10.0.2.2` (호스트 PC의 `127.0.0.1:8000`에 연결)
-- 실기기: `SERVER_URL=http://<PC_LAN_IP>:8000` 로 설정하고, 서버는 `0.0.0.0:8000`으로 실행
+- 이 브랜치에서는 앱이 기본으로 `https://0501kdh7.pythonanywhere.com`를 사용합니다.
 
 2) Android Studio에서 `android/` 폴더를 열고 실행
 
 ## 환경 변수 (Edge)
-- `SERVER_URL` (기본 `http://127.0.0.1:8000`)
+- `SERVER_URL` (기본 `https://0501kdh7.pythonanywhere.com`)
 - `SERVER_TOKEN` (DRF Token, 필수: 업로드/폴링)
 - `EDGE_ID` (기본 `edge-1`)
 - `FACE_DB_PATH` (기본 `edge/face_embeddings.json`)

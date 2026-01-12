@@ -77,7 +77,7 @@ def _env_first(*keys: str, default: str = "") -> str:
 _load_env_file(Path(os.getenv("EDGE_ENV_PATH", str(ROOT / ".env"))))
 
 # 서버/동작 설정
-SERVER_URL = _env_first("SERVER_URL", "EDGE_SERVER", default="http://127.0.0.1:8000")
+SERVER_URL = _env_first("SERVER_URL", "EDGE_SERVER", default="https://0501kdh7.pythonanywhere.com")
 SERVER_TOKEN = _env_first("SERVER_TOKEN", "EDGE_TOKEN", "EDGE_SERVER_TOKEN", default="")
 EDGE_ID = _env_first("EDGE_ID", default="edge-1")
 DEFAULT_FACE_DB_PATH = str(ROOT / "face_embeddings.json")
